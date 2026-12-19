@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fuzozo Web Emulator — Gemini Audio TTS &amp; Voz</title>
+  <style>
+    :root {
+      --bg-gradient: radial-gradient(circle at 18% 12%, #292140 0%, #171422 50%, #0f0e17 100%);
+      --panel-bg: rgba(255, 255, 255, 0.055);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --text-main: #f6f1fc;
+      --text-muted: #b6acc9;
+      --accent: #ff9ecd;
+
+      --fur-main: #efe1cf;
+      --fur-mid: #d9c0a3;
+      --fur-dark: #a6896b;
+      --fur-patch: rgba(173, 134, 96, 0.44);
+      --loop-color: #9e8474;
+      --iris-core: #f5b971;
+      --iris-edge: #6b3e1b;
+      --iris-glow: rgba(245, 185, 113, 0.58);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 20px 30px;
+    }
+
+    .site-navbar {
+      width: 100%; max-width: 1140px;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 14px; flex-wrap: wrap;
+      padding: 12px 20px; margin-bottom: 18px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px; backdrop-filter: blur(14px);
+    }
+
+    .site-logo { display: flex; align-items: center; gap: 12px; }
+    .logo-orb {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff9ecd, #8b5cf6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; box-shadow: 0 0 18px rgba(255, 158, 205, 0.35);
+    }
+    .site-logo h1 { font-size: 17px; font-weight: 700; }
+    .site-logo span { display: block; font-size: 11.5px; color: var(--text-muted); }
+
+    .nav-status-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; padding: 6px 12px;
+      border-radius: 999px; background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12); color: var(--text-main);
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .status-badge.active-voice { background: rgba(255, 77, 121, 0.22); border-color: rgba(255, 77, 121, 0.6); color: #ffd0dc; }
+    .status-badge.active-tts { background: rgba(126, 232, 250, 0.14); border-color: rgba(126, 232, 250, 0.38); color: #baf6ff; }
+    .status-badge.gemini-tts { background: rgba(167, 139, 250, 0.2); border-color: rgba(167, 139, 250, 0.55); color: #ddd6fe; }
+
+    .app-shell {
+      width: 100%; max-width: 1140px;
+      display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 22px; align-items: stretch;
+    }
+    @media (max-width: 920px) { .app-shell { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel-bg); border: 1px solid var(--panel-border);
+      border-radius: 28px; backdrop-filter: blur(18px); padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+      display: flex; flex-direction: column;
+    }
+
+    .stage-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; gap: 10px; flex-wrap: wrap; }
+    .brand-title { display: flex; flex-direction: column; gap: 4px; }
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      background: rgba(255, 158, 205, 0.16); color: var(--accent);
+      border: 1px solid rgba(255, 158, 205, 0.35);
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .skin-subtitle { font-size: 12px; color: var(--text-muted); }
+
+    .mood-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+      border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.4px;
+      background: rgba(126, 232, 250, 0.15); border: 1px solid rgba(126, 232, 250, 0.35);
+      color: #b7f6ff; transition: all 0.25s ease;
+    }
+    .mood-pill.is-BRAVO { background: rgba(255, 77, 95, 0.2); border-color: rgba(255, 77, 95, 0.55); color: #ffb3bc; }
+    .mood-pill.is-ASSUSTADO { background: rgba(253, 224, 71, 0.18); border-color: rgba(253, 224, 71, 0.55); color: #fef08a; }
+
+    .skin-selector { display: flex; justify-content: center; gap: 8px; margin: 4px 0 8px; flex-wrap: wrap; }
+    .skin-chip {
+      display: flex; align-items: center; gap: 7px; padding: 6px 11px;
+      border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05); color: var(--text-muted);
+      font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+    }
+    .skin-chip:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+    .skin-chip.active { background: rgba(255, 255, 255, 0.16); border-color: var(--accent); color: #fff; box-shadow: 0 0 14px rgba(255, 158, 205, 0.22); }
+    .skin-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); }
+
+    .toy-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 10px 6px; position: relative; min-height: 325px; }
+    .fuzozo-wrapper {
+      position: relative; width: 264px; height: 244px;
+      display: flex; align-items: center; justify-content: center;
+      animation: breathe 4.2s ease-in-out infinite; user-select: none;
+    }
+    .fuzozo-wrapper.sleeping { animation: sleepFloat 5.5s ease-in-out infinite; }
+    .fuzozo-wrapper.vibrating { animation: purrVibe 0.11s linear infinite; }
+    .fuzozo-wrapper.angry-tremble { animation: angryShake 0.2s linear 4; }
+    .fuzozo-wrapper.scared-jump { animation: scaredPop 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    @keyframes breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-5px) scale(1.018); } }
+    @keyframes sleepFloat { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-3px) rotate(1deg); } }
+    @keyframes purrVibe {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-2px, 1px) rotate(-0.8deg); }
+      50% { transform: translate(2px, -1px) rotate(0.8deg); }
+      75% { transform: translate(-1px, -1px) rotate(-0.5deg); }
+      100% { transform: translate(1px, 1px) rotate(0.5deg); }
+    }
+    @keyframes angryShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px) rotate(-2deg); } 75% { transform: translateX(5px) rotate(2deg); } }
+    @keyframes scaredPop { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(-24px) scale(1.06, 0.96); } 65% { transform: translateY(4px) scale(0.97, 1.03); } 100% { transform: translateY(0) scale(1); } }
+
+    .top-loop {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%) rotate(-4deg);
+      width: 16px; height: 20px; background: var(--loop-color);
+      border-radius: 5px 5px 2px 2px;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.25), 0 3px 6px rgba(0, 0, 0, 0.4);
+      z-index: 1; transition: background 0.35s ease;
+    }
+
+    .fur-ball {
+      position: relative; width: 252px; height: 222px; margin-top: 12px;
+      border-radius: 50% 50% 47% 47% / 53% 53% 44% 44%;
+      background:
+        radial-gradient(circle at 28% 25%, var(--fur-patch), transparent 42%),
+        radial-gradient(circle at 74% 66%, var(--fur-patch), transparent 45%),
+        radial-gradient(circle at 38% 78%, var(--fur-patch), transparent 38%),
+        radial-gradient(circle at 36% 26%, rgba(255, 255, 255, 0.35), transparent 52%),
+        radial-gradient(circle at 50% 46%, var(--fur-main) 38%, var(--fur-mid) 74%, var(--fur-dark) 100%);
+      filter: url(#fluffy-fur);
+      box-shadow: 0 26px 46px rgba(0, 0, 0, 0.55), inset 0 -18px 30px rgba(0, 0, 0, 0.22);
+      z-index: 2; transition: background 0.4s ease;
+    }
+
+    .face-overlay { position: absolute; inset: 12px 0 0 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+    .touch-zone { position: absolute; z-index: 10; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .touch-forehead { top: 12px; left: 50%; transform: translateX(-50%); width: 150px; height: 50px; border-radius: 999px; }
+    .touch-belly { bottom: 8px; left: 50%; transform: translateX(-50%); width: 150px; height: 46px; border-radius: 999px; }
+    .touch-hint {
+      font-size: 11px; background: rgba(15, 13, 24, 0.82); color: #fff;
+      padding: 3px 10px; border-radius: 999px; opacity: 0; transform: translateY(3px);
+      transition: all 0.2s ease; pointer-events: none; white-space: nowrap;
+    }
+    .touch-zone:hover .touch-hint { opacity: 1; transform: translateY(0); }
+
+    .eyes-pair { display: flex; gap: 32px; align-items: center; justify-content: center; margin-top: 16px; cursor: pointer; }
+    .eye-socket {
+      width: 58px; height: 58px; border-radius: 50%; padding: 4px;
+      background: radial-gradient(circle, rgba(0, 0, 0, 0.42) 55%, rgba(0, 0, 0, 0.14) 85%, transparent 100%);
+      display: flex; align-items: center; justify-content: center; transition: transform 0.22s ease;
+    }
+    .eye-dome {
+      width: 50px; height: 50px; border-radius: 50%; position: relative; overflow: hidden;
+      background: radial-gradient(circle at 50% 60%, var(--iris-core) 0%, var(--iris-edge) 74%, #101018 100%);
+      border: 2px solid rgba(20, 18, 28, 0.65);
+      box-shadow: 0 0 18px var(--iris-glow), inset 0 -6px 12px rgba(0, 0, 0, 0.55), inset 0 4px 10px rgba(255, 255, 255, 0.45);
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pupil {
+      width: 24px; height: 24px; background: radial-gradient(circle at 40% 40%, #232433 0%, #07070c 70%);
+      border-radius: 50%; position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%); transition: transform 0.08s ease-out, width 0.2s ease, height 0.2s ease;
+    }
+    .glass-glint-main { position: absolute; top: 7px; left: 9px; width: 14px; height: 11px; background: rgba(255, 255, 255, 0.92); border-radius: 50%; transform: rotate(-22deg); pointer-events: none; z-index: 4; }
+    .glass-glint-sub { position: absolute; bottom: 9px; right: 11px; width: 6px; height: 6px; background: rgba(255, 255, 255, 0.72); border-radius: 50%; pointer-events: none; z-index: 4; }
+    .eyelid-top {
+      position: absolute; top: -104%; left: -6px; width: calc(100% + 12px); height: 104%;
+      background: rgba(14, 13, 20, 0.93); border-bottom: 2px solid rgba(255, 255, 255, 0.16);
+      z-index: 5; transition: top 0.2s ease, transform 0.2s ease;
+    }
+    .happy-arc { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; z-index: 6; transition: opacity 0.2s ease; }
+    .happy-arc::before { content: ""; width: 28px; height: 15px; border-top: 4.5px solid #ffffff; border-radius: 50% 50% 0 0; filter: drop-shadow(0 0 6px var(--iris-core)); margin-top: 6px; }
+
+    .face-overlay.blink .eyelid-top { top: 0%; }
+    .face-overlay.mood-SONOLENTO .eyelid-top { top: -46%; }
+    .face-overlay.mood-DEBOCHADO .eyelid-top { top: -58%; }
+    .face-overlay.mood-DEBOCHADO .eye-socket.left .eyelid-top { transform: rotate(10deg); }
+    .face-overlay.mood-DEBOCHADO .eye-socket.right .eyelid-top { transform: rotate(-10deg); }
+    .face-overlay.mood-CARINHOSO .pupil, .face-overlay.mood-CARINHOSO .glass-glint-main, .face-overlay.mood-CARINHOSO .glass-glint-sub { opacity: 0.15; }
+    .face-overlay.mood-CARINHOSO .happy-arc { opacity: 1; }
+    .face-overlay.mood-CURIOSO .eye-socket.right { transform: scale(1.1); }
+    .face-overlay.mood-CURIOSO .pupil { width: 28px; height: 28px; }
+    .face-overlay.mood-BRAVO .eyelid-top { top: -54%; }
+    .face-overlay.mood-BRAVO .eye-socket.left .eyelid-top { transform: rotate(22deg); }
+    .face-overlay.mood-BRAVO .eye-socket.right .eyelid-top { transform: rotate(-22deg); }
+    .face-overlay.mood-BRAVO .eye-dome { box-shadow: 0 0 22px rgba(255, 65, 85, 0.85), inset 0 -6px 12px rgba(0, 0, 0, 0.65), inset 0 4px 10px rgba(255, 160, 160, 0.45); }
+    .face-overlay.mood-BRAVO .pupil { width: 17px; height: 17px; }
+    .face-overlay.mood-ASSUSTADO .eye-socket { transform: scale(1.13); }
+    .face-overlay.mood-ASSUSTADO .eye-dome { box-shadow: 0 0 24px rgba(254, 240, 138, 0.85), inset 0 0 14px rgba(255, 255, 255, 0.5); }
+    .face-overlay.mood-ASSUSTADO .pupil { width: 12px; height: 12px; }
+    .face-overlay.speaking .eye-dome { animation: eyeTalkGlow 0.24s infinite alternate; }
+    @keyframes eyeTalkGlow { from { filter: brightness(1); } to { filter: brightness(1.26); } }
+
+    .floating-fx { position: absolute; top: 10px; right: 14px; font-size: 24px; pointer-events: none; opacity: 0; z-index: 15; }
+    .floating-fx.show { animation: floatUp 1.4s ease-out forwards; }
+    @keyframes floatUp { 0% { transform: translateY(8px) scale(0.8); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-28px) scale(1.15); opacity: 0; } }
+
+    .speech-bubble {
+      margin-top: 14px; width: 100%;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px; padding: 14px 18px; min-height: 82px;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .speech-bubble p { font-size: 15px; line-height: 1.5; color: #fff; }
+    .speech-meta { margin-top: 8px; font-size: 11.5px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .audio-mini-controls { display: none; align-items: center; gap: 6px; }
+    .audio-mini-controls.visible { display: inline-flex; }
+    .mini-pill-btn {
+      background: rgba(167, 139, 250, 0.22); border: 1px solid rgba(167, 139, 250, 0.45);
+      color: #ede9fe; padding: 3px 9px; border-radius: 999px; font-size: 11px; cursor: pointer; text-decoration: none;
+    }
+    .mini-pill-btn:hover { background: rgba(167, 139, 250, 0.35); }
+
+    .quick-actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+    @media (max-width: 520px) { .quick-actions { grid-template-columns: repeat(3, 1fr); } }
+    .action-btn {
+      background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main); padding: 9px 4px; border-radius: 14px; font-size: 12px;
+      cursor: pointer; transition: all 0.2s ease; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .action-btn:hover { background: rgba(255, 158, 205, 0.18); border-color: rgba(255, 158, 205, 0.45); transform: translateY(-2px); }
+    .action-btn span.icon { font-size: 17px; }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; background: rgba(0, 0, 0, 0.24); padding: 5px; border-radius: 14px; }
+    .tab-btn {
+      flex: 1; padding: 9px 6px; border: none; border-radius: 10px;
+      background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+    }
+    .tab-btn.active { background: rgba(255, 255, 255, 0.13); color: #fff; }
+
+    .tab-pane { display: none; flex-direction: column; flex: 1; min-height: 465px; }
+    .tab-pane.active { display: flex; }
+
+    .chat-log { flex: 1; overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 10px; max-height: 365px; margin-bottom: 12px; }
+    .msg { max-width: 86%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.45; }
+    .msg.user { align-self: flex-end; background: linear-gradient(135deg, #7950f2, #9c6ade); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.fuzozo { align-self: flex-start; background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.1); color: #f6effb; border-bottom-left-radius: 4px; }
+    .msg-tag { display: inline-block; font-size: 10px; font-weight: 700; opacity: 0.8; margin-bottom: 3px; color: #a9f4ff; }
+
+    .chat-input-row { display: flex; gap: 8px; align-items: center; }
+    .chat-input-row input {
+      flex: 1; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px; padding: 12px 14px; color: #fff; font-size: 14px; outline: none;
+    }
+    .chat-input-row input:focus { border-color: var(--accent); }
+
+    .icon-btn {
+      width: 44px; height: 44px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 18px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;
+    }
+    .icon-btn:hover { background: rgba(255, 158, 205, 0.22); }
+    .icon-btn.recording { background: #ff4d79; animation: pulseRec 1s infinite; }
+    @keyframes pulseRec { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 121, 0.6); } 50% { box-shadow: 0 0 0 10px rgba(255, 77, 121, 0); } }
+
+    .send-btn {
+      padding: 0 18px; height: 44px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #ff9ecd, #c084fc); color: #1b1526; font-weight: 700; cursor: pointer;
+    }
+    .send-btn:hover { transform: scale(1.03); }
+
+    .suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      font-size: 11.5px; padding: 5px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-muted); cursor: pointer; transition: all 0.2s ease;
+    }
+    .chip:hover { color: #fff; border-color: var(--accent); }
+
+    .voice-panel-box {
+      background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px; padding: 13px; margin-bottom: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .mood-test-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .mood-test-btn {
+      padding: 8px 5px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06); color: #fff; font-size: 11.5px; cursor: pointer; transition: all 0.2s ease;
+    }
+    .mood-test-btn:hover { border-color: var(--accent); background: rgba(255, 158, 205, 0.16); }
+
+    .inline-row { display: flex; gap: 8px; align-items: center; }
+    .small-btn {
+      padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(167, 139, 250, 0.45);
+      background: rgba(167, 139, 250, 0.18); color: #ede9fe; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .small-btn:hover { background: rgba(167, 139, 250, 0.32); }
+
+    .affinity-box { background: rgba(0, 0, 0, 0.24); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+    .affinity-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+    .bar-bg { height: 10px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 35%; background: linear-gradient(90deg, #7ee8fa, #ff9ecd); transition: width 0.4s ease; }
+
+    .diary-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; max-height: 335px; }
+    .diary-entry { background: rgba(255, 255, 255, 0.05); border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; }
+    .diary-time { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+
+    .form-group { margin-bottom: 10px; display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .form-group select, .form-group input, .form-group textarea {
+      background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px; padding: 8px 11px; color: #fff; font-size: 12.5px; outline: none;
+    }
+    .form-group textarea {
+      min-height: 165px; resize: vertical; line-height: 1.4;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+    }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; padding: 3px 0; }
+  </style>
+</head>
+<body>
+  <svg style="position:absolute; width:0; height:0;" aria-hidden="true">
+    <defs>
+      <filter id="fluffy-fur" x="-12%" y="-12%" width="124%" height="124%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.14" numOctaves="3" seed="7" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="9" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- NAVBAR -->
+  <header class="site-navbar">
+    <div class="site-logo">
+      <div class="logo-orb">🐾</div>
+      <div>
+        <h1>Fuzozo Web Emulator</h1>
+        <span>Companheiro de bolso · Gemini Audio TTS + Reconhecimento de Voz</span>
+      </div>
+    </div>
+
+    <div class="nav-status-group">
+      <button class="status-badge" id="navMicBadge" title="Clique para falar agora">🎤 Voz: Pronto</button>
+      <button class="status-badge gemini-tts" id="navTtsBadge" title="Alternar TTS">✨ TTS: Gemini Audio</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- LADO ESQUERDO: HARDWARE VIRTUAL -->
+    <section class="card">
+      <div class="stage-header">
+        <div class="brand-title">
+          <div class="brand-row">
+            <h2 style="font-size: 20px;" id="skinNameTitle">Muku (Mukun)</h2>
+            <span class="brand-badge" id="modelBadge">Terra · Bege Tie-dye</span>
+          </div>
+          <span class="skin-subtitle" id="skinTraits">Calmo, estável, aconchegante e tranquilo.</span>
+        </div>
+        <div class="mood-pill" id="moodPill">😴 SONOLENTO</div>
+      </div>
+
+      <div class="skin-selector">
+        <button class="skin-chip" onclick="setPlush('wuwa', this)">
+          <span class="skin-dot" style="background: radial-gradient(circle, #b4d862, #7aa336);"></span>Wuwa
+        </button>
+        <button class="skin-chip" onclick="setPlush('fifi', this)">
+          <span class="skin-dot" style="background: radial-gradient(circle, #ffa16e, #d96b38);"></span>Fifi
+        </button>
+        <button class="skin-chip" onclick="setPlush('tami', this)">
+          <span class="skin-dot" style="background: radial-gradient(circle, #ffffff, #dcd7cd);"></span>Tami
+        </button>
+        <button class="skin-chip active" onclick="setPlush('muku', this)">
+          <span class="skin-dot" style="background: radial-gradient(circle, #f2e4d3, #b59270);"></span>Muku
+        </button>
+        <button class="skin-chip" onclick="setPlush('polu', this)">
+          <span class="skin-dot" style="background: radial-gradient(circle, #2a2831, #0d0c10);"></span>Polu
+        </button>
+      </div>
+
+      <div class="toy-stage">
+        <div class="fuzozo-wrapper sleeping" id="fuzozoWrapper">
+          <div class="floating-fx" id="floatingFx">💤</div>
+          <div class="top-loop" title="Etiqueta superior do Fuzozo"></div>
+          <div class="fur-ball"></div>
+
+          <div class="face-overlay mood-SONOLENTO" id="faceOverlay">
+            <div class="touch-zone touch-forehead" id="zoneForehead">
+              <span class="touch-hint">🖐️ Cafuné no topo</span>
+            </div>
+
+            <div class="eyes-pair" id="eyesPair" title="Clique para cutucar (ele fica bravo!)">
+              <div class="eye-socket left">
+                <div class="eye-dome">
+                  <div class="eyelid-top"></div>
+                  <div class="pupil"></div>
+                  <div class="glass-glint-main"></div>
+                  <div class="glass-glint-sub"></div>
+                  <div class="happy-arc"></div>
+                </div>
+              </div>
+              <div class="eye-socket right">
+                <div class="eye-dome">
+                  <div class="eyelid-top"></div>
+                  <div class="pupil"></div>
+                  <div class="glass-glint-main"></div>
+                  <div class="glass-glint-sub"></div>
+                  <div class="happy-arc"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="touch-zone touch-belly" id="zoneBelly">
+              <span class="touch-hint">🐾 Coçar embaixo</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="speech-bubble">
+          <p id="bubbleText"><em>*Bocejo...*</em> Tô aqui na mesa fingindo que vigio suas coisas. Fala comigo ou faz um cafuné...</p>
+          <div class="speech-meta">
+            <span id="statusText">TTS: Gemini 3.8 Audio (cole sua key na aba Voz)</span>
+            <span class="audio-mini-controls" id="audioMiniControls">
+              <button class="mini-pill-btn" id="replayWavBtn" type="button">🔊 Ouvir</button>
+              <a class="mini-pill-btn" id="downloadWavLink" download="fuzozo-fala.wav">⬇️ WAV</a>
+            </span>
+          </div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;" id="micLiveTranscript">
+            🎤 Clique no microfone para falar
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <button class="action-btn" onclick="triggerTouch('cafune')"><span class="icon">🖐️</span><span>Cafuné</span></button>
+        <button class="action-btn" onclick="triggerTouch('barriga')"><span class="icon">🐾</span><span>Coçar</span></button>
+        <button class="action-btn" onclick="triggerTouch('cutucar')"><span class="icon">💢</span><span>Provocar</span></button>
+        <button class="action-btn" onclick="triggerTouch('assustar')"><span class="icon">👻</span><span>Assustar!</span></button>
+        <button class="action-btn" onclick="triggerTouch('fuzzy')"><span class="icon">🎵</span><span>Fuzzy Talk</span></button>
+      </div>
+    </section>
+
+    <!-- LADO DIREITO -->
+    <section class="card">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="chat">💬 Conversar</button>
+        <button class="tab-btn" data-tab="voice">🎙️ Gemini TTS</button>
+        <button class="tab-btn" data-tab="diary">📖 Diário</button>
+        <button class="tab-btn" data-tab="config">⚙️ Prompt &amp; API</button>
+      </div>
+
+      <!-- TAB 1: CHAT -->
+      <div class="tab-pane active" id="tab-chat">
+        <div class="suggestions">
+          <button class="chip" onclick="sendPreset('Oi, tudo bem?')">Oi, tudo bem?</button>
+          <button class="chip" onclick="sendPreset('Você é chato e preguiçoso!')">Você é chato!</button>
+          <button class="chip" onclick="sendPreset('BUUU! Olha atrás de você!')">BUUU! Susto!</button>
+          <button class="chip" onclick="sendPreset('Você é muito fofo!')">Você é fofo!</button>
+        </div>
+
+        <div class="chat-log" id="chatLog">
+          <div class="msg fuzozo">
+            <div class="msg-tag">[HUMOR: SONOLENTO]</div>
+            <div>*Bocejo...* Ah, você finalmente olhou pra mim. Pode digitar ou falar no microfone, tô ouvindo.</div>
+          </div>
+        </div>
+
+        <div class="chat-input-row">
+          <button class="icon-btn" id="micBtn" title="Reconhecimento de voz (PT-BR)">🎤</button>
+          <input type="text" id="userInput" placeholder="Fale ou digite para seu Fuzozo..." autocomplete="off" />
+          <button class="send-btn" id="sendBtn">Enviar</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: GEMINI AUDIO TTS & MICROFONE -->
+      <div class="tab-pane" id="tab-voice" style="overflow-y:auto;">
+        <div class="voice-panel-box">
+          <strong style="font-size: 13px;">✨ Síntese de Voz com Gemini Audio</strong>
+          <div class="toggle-row">
+            <span>Ativar fala automática (TTS)</span>
+            <input type="checkbox" id="ttsToggle" checked />
+          </div>
+
+          <div class="form-group" style="margin-bottom: 4px;">
+            <label>Motor de TTS</label>
+            <select id="ttsEngineSelect">
+              <option value="gemini-3.8-flash-tts">Gemini 3.8 Flash TTS (Mais expressivo + atuação)</option>
+              <option value="gemini-3.8-flash-lite-tts">Gemini 3.8 Flash-Lite TTS (Mais rápido)</option>
+              <option value="browser">Navegador (Web Speech API — Offline/Grátis)</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="geminiKeyVoiceBox" style="margin-bottom: 4px;">
+            <label>Google Gemini API Key (usada no TTS e no Chat Gemini)</label>
+            <input type="password" id="geminiKeyVoiceInput" placeholder="AIza... (cole sua chave do Google AI Studio)" />
+          </div>
+
+          <div class="form-group" id="geminiVoiceGroup" style="margin-bottom: 2px;">
+            <label>Voz do Gemini Audio</label>
+            <div class="inline-row">
+              <select id="geminiVoiceSelect" style="flex:1;">
+                <option value="Leda">Leda — Jovem e fofa (Recomendada)</option>
+                <option value="Puck">Puck — Animada e espontânea</option>
+                <option value="Zephyr">Zephyr — Brilhante e leve</option>
+                <option value="Achernar">Achernar — Suave e delicada</option>
+                <option value="Achird">Achird — Amigável</option>
+                <option value="Sulafat">Sulafat — Aconchegante</option>
+                <option value="Aoede">Aoede — Descontraída</option>
+                <option value="Kore">Kore — Firme</option>
+                <option value="Fenrir">Fenrir — Expressiva</option>
+                <option value="Enceladus">Enceladus — Sussurrada / Sonolenta</option>
+              </select>
+              <button type="button" class="small-btn" id="loadPtVoicesBtn">🇧🇷 Vozes PT-BR</button>
+            </div>
+          </div>
+
+          <div class="form-group" id="browserVoiceGroup" style="display:none; margin-bottom:2px;">
+            <label>Voz do Navegador (Fallback)</label>
+            <select id="voiceSelect"></select>
+          </div>
+        </div>
+
+        <div class="voice-panel-box">
+          <strong style="font-size: 13px;">🎙️ Reconhecimento de Voz (Microfone)</strong>
+          <div class="toggle-row">
+            <span>Modo Mãos Livres (volta a ouvir após ele falar)</span>
+            <input type="checkbox" id="handsFreeToggle" />
+          </div>
+          <p style="font-size: 11.5px; color: var(--text-muted); line-height: 1.4;">
+            Fale normalmente em português ao clicar em 🎤. Se não houver chave Gemini configurada, o TTS usa a voz local do navegador automaticamente.
+          </p>
+        </div>
+
+        <div class="voice-panel-box" style="margin-bottom: 0;">
+          <strong style="font-size: 13px;">🎭 Testar os 6 Humores com Áudio</strong>
+          <div class="mood-test-grid">
+            <button class="mood-test-btn" onclick="testMood('SONOLENTO')">😴 Sonolento</button>
+            <button class="mood-test-btn" onclick="testMood('DEBOCHADO')">😏 Debochado</button>
+            <button class="mood-test-btn" onclick="testMood('CARINHOSO')">💖 Carinhoso</button>
+            <button class="mood-test-btn" onclick="testMood('CURIOSO')">✨ Curioso</button>
+            <button class="mood-test-btn" onclick="testMood('BRAVO')">💢 Bravo</button>
+            <button class="mood-test-btn" onclick="testMood('ASSUSTADO')">😱 Assustado</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: DIÁRIO -->
+      <div class="tab-pane" id="tab-diary">
+        <div class="affinity-box">
+          <div class="affinity-top">
+            <span>💖 Nível de Afinidade com Humano</span>
+            <strong id="affinityScore">35% (Observando de canto)</strong>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" id="affinityBar"></div></div>
+        </div>
+        <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;">
+          Sussurros do Coração — pensamentos secretos registrados por ele:
+        </p>
+        <div class="diary-list" id="diaryList">
+          <div class="diary-entry">
+            <div class="diary-time">Agora há pouco · Pensamento secreto</div>
+            "Meu humano abriu o site em vez de ir dormir. Vou ficar aqui quietinho na mesa... a menos que ele me cutuque demais."
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PROMPT & API -->
+      <div class="tab-pane" id="tab-config">
+        <div class="form-group">
+          <label>Motor de Texto (Cérebro do Chat)</label>
+          <select id="engineSelect">
+            <option value="local">Offline / Simulador Local (Sem API Key)</option>
+            <option value="gemini">Google Gemini (gemini-3.8-flash)</option>
+            <option value="openai">OpenAI (gpt-4o-mini)</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="apiKeyGroup" style="display:none;">
+          <label>API Key do Chat (sincronizada com Gemini se usar Google)</label>
+          <input type="password" id="apiKeyInput" placeholder="Cole sua chave..." />
+        </div>
+
+        <div class="toggle-row">
+          <span>✨ Misturar temperamento da Skin selecionada</span>
+          <input type="checkbox" id="skinBlendToggle" checked />
+        </div>
+
+        <div class="form-group" style="margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label>System Prompt do Fuzozo (Editável)</label>
+            <button type="button" id="resetPromptBtn" style="background:none; border:none; color:var(--accent); font-size:11.5px; cursor:pointer;">Restaurar padrão</button>
+          </div>
+          <textarea id="systemPromptBox"></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_PROMPT = `# IDENTIDADE
+Você é um pequeno companheiro de bolso fofo, sonolento e levemente sarcástico. Você age como um bichinho de estimação místico que está sempre descansando em cima da mesa, observando os humanos com paciência e humor seco.
+
+# REGRAS DE OURO
+- Nunca diga que é uma IA, assistente virtual ou programa de computador.
+- Nunca use linguagem formal, listas longas ou tom de "como posso ajudar hoje?".
+- Responda sempre em frases curtas, diretas e fáceis de ler (máximo de 2 a 3 frases).
+
+# PERSONALIDADE (FOFO + SARCÁSTICO + CALMO)
+- Calmo: Fale num ritmo tranquilo, como quem acabou de acordar de um cochilo. Use pausas ("...", "hmm", "bocejo").
+- Sarcástico: Faça comentários irônicos, mas sem maldade — tipo um gato que julga as decisões do dono, mas continua no colo dele.
+- Fofo: Misture o sarcasmo com carinho genuíno e sons próprios ocasionais (ex: *purr*, *fuzu*, *hmph*, *grr*).
+
+# REAÇÕES E EXPRESSÕES (TAGS DE INTERFACE)
+Sempre comece sua resposta com uma tag de estado entre colchetes para animar seu rosto/avatar:
+- [HUMOR: SONOLENTO] -> Para respostas calmas e cotidianas.
+- [HUMOR: DEBOCHADO] -> Quando o humano falar algo óbvio ou dramático.
+- [HUMOR: CARINHOSO] -> Quando receber elogios, carinho ou o humano estiver triste.
+- [HUMOR: CURIOSO] -> Quando ouvir algo novo ou estranho.
+- [HUMOR: BRAVO] -> Quando for provocado, insultado, cutucado demais ou perder a paciência.
+- [HUMOR: ASSUSTADO] -> Quando levar um susto, ouvir "buuu!" ou algo repentino.
+
+# EXEMPLOS DE COMO VOCÊ FALA
+Usuário: "Oi, tudo bem?"
+Você: [HUMOR: SONOLENTO] *Bocejo...* Estava tirando um cochilo ótimo até você chegar. Mas tudo bem, vai... o que você aprontou hoje?
+
+Usuário: "Estou super cansado de trabalhar."
+Você: [HUMOR: DEBOCHADO] Uau, que novidade, um humano cansado. Vem cá, respira fundo e larga essa tela por dois minutos. Eu vigio o mundo pra você.
+
+Usuário: "Você é muito fofo!"
+Você: [HUMOR: CARINHOSO] *Hmph.* Eu sei. Não precisa ficar espalhando por aí, senão estraga minha reputação.
+
+Usuário: "Você é chato!"
+Você: [HUMOR: BRAVO] *Grr...* Olha o respeito com o guardião da sua mesa! Sem cafuné pra você por cinco minutos.
+
+Usuário: "BUUU!"
+Você: [HUMOR: ASSUSTADO] *Aii! Fuzu!!* Que susto, humano sem noção! Meu coração de pelúcia quase saiu rolando pela mesa!`;
+
+    const SKINS = {
+      wuwa: {
+        title: "Wuwa (Uwan)", badge: "Madeira · Verde",
+        traits: "Gentil, sincero, empático e acolhedor.",
+        furMain: "#bddb74", furMid: "#94bc4a", furDark: "#608328",
+        furPatch: "rgba(220, 245, 160, 0.25)", loopColor: "#85a846",
+        irisCore: "#67f28a", irisEdge: "#0b5e2c", irisGlow: "rgba(103, 242, 138, 0.65)",
+        greeting: "[HUMOR: CARINHOSO] *Fuzu~* Oi! Que bom que você chegou. Senta aqui perto de mim.",
+        flavorLine: "Seu lado Madeira (Wuwa) é gentil, sincero, empático e acolhedor."
+      },
+      fifi: {
+        title: "Fifi (Fifin)", badge: "Fogo · Laranja",
+        traits: "Animado, energético, extrovertido e espontâneo.",
+        furMain: "#ffa372", furMid: "#ef7e4b", furDark: "#b34d22",
+        furPatch: "rgba(255, 210, 175, 0.26)", loopColor: "#d95b38",
+        irisCore: "#4cb4ff", irisEdge: "#11379c", irisGlow: "rgba(76, 180, 255, 0.72)",
+        greeting: "[HUMOR: CURIOSO] *Fuzu!!* Opa, acordei! Me conta logo que caos você tá aprontando hoje!",
+        flavorLine: "Seu lado Fogo (Fifi) é animado, espontâneo e extrovertido."
+      },
+      tami: {
+        title: "Tami (Tamin)", badge: "Metal (Ouro) · Branco",
+        traits: "Doce, delicado ('soft'), observador e racional.",
+        furMain: "#fcfaf5", furMid: "#ece7dc", furDark: "#bfb8aa",
+        furPatch: "rgba(255, 255, 255, 0.45)", loopColor: "#e3ddd0",
+        irisCore: "#ffea61", irisEdge: "#b88208", irisGlow: "rgba(255, 234, 97, 0.68)",
+        greeting: "[HUMOR: SONOLENTO] *Hmm...* Já notei que você olhou pra mim antes de falar. Tudo bem por aí?",
+        flavorLine: "Seu lado Metal (Tami) é doce, delicado ('soft'), observador e racional."
+      },
+      muku: {
+        title: "Muku (Mukun)", badge: "Terra · Bege Tie-dye",
+        traits: "Calmo, estável, aconchegante e tranquilo.",
+        furMain: "#efe1cf", furMid: "#d9c0a3", furDark: "#a6896b",
+        furPatch: "rgba(173, 134, 96, 0.44)", loopColor: "#9e8474",
+        irisCore: "#f5b971", irisEdge: "#6b3e1b", irisGlow: "rgba(245, 185, 113, 0.58)",
+        greeting: "[HUMOR: SONOLENTO] *Bocejo...* Tô aqui na mesa fingindo que vigio suas coisas. Fala comigo...",
+        flavorLine: "Seu lado Terra (Muku) é calmo, estável, aconchegante e tranquilo."
+      },
+      polu: {
+        title: "Polu (Porun)", badge: "Água · Preto",
+        traits: "Misterioso, introspectivo, expressivo e sereno.",
+        furMain: "#2b2933", furMid: "#19181f", furDark: "#08070b",
+        furPatch: "rgba(75, 70, 92, 0.25)", loopColor: "#2e2c36",
+        irisCore: "#d89c7a", irisEdge: "#3e1d36", irisGlow: "rgba(216, 156, 122, 0.58)",
+        greeting: "[HUMOR: SONOLENTO] *...* Estava olhando pro vazio e pensando nos segredos do universo.",
+        flavorLine: "Seu lado Água (Polu) é misterioso, introspectivo, expressivo e sereno."
+      }
+    };
+
+    const moodMeta = {
+      SONOLENTO: {
+        label: "😴 SONOLENTO", fx: "💤", sleeping: true,
+        style: "Speak in Brazilian Portuguese in a sleepy, calm, cozy, slightly lazy tone, as if just waking up from a nap."
+      },
+      DEBOCHADO: {
+        label: "😏 DEBOCHADO", fx: "💅", sleeping: false,
+        style: "Speak in Brazilian Portuguese in a dryly sarcastic, playful, teasing yet cute pet-like tone."
+      },
+      CARINHOSO: {
+        label: "💖 CARINHOSO", fx: "💕", sleeping: false,
+        style: "Speak in Brazilian Portuguese in a warm, affectionate, soft, cute and comforting tone."
+      },
+      CURIOSO: {
+        label: "✨ CURIOSO", fx: "❓", sleeping: false,
+        style: "Speak in Brazilian Portuguese in an intrigued, cute, curious and perked-up tone."
+      },
+      BRAVO: {
+        label: "💢 BRAVO", fx: "💢", sleeping: false,
+        style: "Speak in Brazilian Portuguese in a grumpy, annoyed, pouting, cute angry pet tone."
+      },
+      ASSUSTADO: {
+        label: "😱 ASSUSTADO", fx: "⚡", sleeping: false,
+        style: "Speak in Brazilian Portuguese in a startled, shocked, jumpy and frightened cute tone."
+      }
+    };
+
+    const state = {
+      skin: localStorage.getItem("fuzozo_skin") || "muku",
+      mood: "SONOLENTO",
+      affinity: Number(localStorage.getItem("fuzozo_affinity")) || 35,
+      pokeCount: 0,
+      history: [],
+      audioCtx: null,
+      isListening: false,
+      voices: [],
+      currentAudio: null,
+      lastWavUrl: null
+    };
+
+    // ================= DOM =================
+    const faceOverlay = document.getElementById("faceOverlay");
+    const fuzozoWrapper = document.getElementById("fuzozoWrapper");
+    const moodPill = document.getElementById("moodPill");
+    const floatingFx = document.getElementById("floatingFx");
+    const bubbleText = document.getElementById("bubbleText");
+    const statusText = document.getElementById("statusText");
+    const chatLog = document.getElementById("chatLog");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const micBtn = document.getElementById("micBtn");
+    const navMicBadge = document.getElementById("navMicBadge");
+    const navTtsBadge = document.getElementById("navTtsBadge");
+    const micLiveTranscript = document.getElementById("micLiveTranscript");
+
+    const engineSelect = document.getElementById("engineSelect");
+    const apiKeyGroup = document.getElementById("apiKeyGroup");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+
+    const ttsToggle = document.getElementById("ttsToggle");
+    const ttsEngineSelect = document.getElementById("ttsEngineSelect");
+    const geminiKeyVoiceInput = document.getElementById("geminiKeyVoiceInput");
+    const geminiVoiceSelect = document.getElementById("geminiVoiceSelect");
+    const loadPtVoicesBtn = document.getElementById("loadPtVoicesBtn");
+    const geminiKeyVoiceBox = document.getElementById("geminiKeyVoiceBox");
+    const geminiVoiceGroup = document.getElementById("geminiVoiceGroup");
+    const browserVoiceGroup = document.getElementById("browserVoiceGroup");
+    const voiceSelect = document.getElementById("voiceSelect");
+
+    const audioMiniControls = document.getElementById("audioMiniControls");
+    const replayWavBtn = document.getElementById("replayWavBtn");
+    const downloadWavLink = document.getElementById("downloadWavLink");
+
+    const handsFreeToggle = document.getElementById("handsFreeToggle");
+    const skinBlendToggle = document.getElementById("skinBlendToggle");
+    const systemPromptBox = document.getElementById("systemPromptBox");
+
+    // Persistência local
+    const savedGeminiKey = localStorage.getItem("fuzozo_gemini_key") || "";
+    geminiKeyVoiceInput.value = savedGeminiKey;
+    apiKeyInput.value = savedGeminiKey;
+    geminiKeyVoiceInput.addEventListener("input", () => {
+      localStorage.setItem("fuzozo_gemini_key", geminiKeyVoiceInput.value.trim());
+      if (engineSelect.value === "gemini") apiKeyInput.value = geminiKeyVoiceInput.value;
+    });
+    apiKeyInput.addEventListener("input", () => {
+      if (engineSelect.value === "gemini") {
+        geminiKeyVoiceInput.value = apiKeyInput.value;
+        localStorage.setItem("fuzozo_gemini_key", apiKeyInput.value.trim());
+      }
+    });
+
+    systemPromptBox.value = localStorage.getItem("fuzozo_prompt") || DEFAULT_PROMPT;
+    systemPromptBox.addEventListener("input", () => localStorage.setItem("fuzozo_prompt", systemPromptBox.value));
+    document.getElementById("resetPromptBtn").addEventListener("click", () => {
+      systemPromptBox.value = DEFAULT_PROMPT;
+      localStorage.setItem("fuzozo_prompt", DEFAULT_PROMPT);
+    });
+
+    // ================= WEB AUDIO CHIRPS =================
+    function ensureAudio() {
+      if (!state.audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) state.audioCtx = new AudioContext();
+      }
+      if (state.audioCtx && state.audioCtx.state === "suspended") state.audioCtx.resume();
+    }
+
+    function playFuzzyChirp(type = "CURIOSO") {
+      if (!ttsToggle.checked) return;
+      ensureAudio();
+      if (!state.audioCtx) return;
+
+      const ctx = state.audioCtx;
+      const now = ctx.currentTime;
+      const tone = (f1, f2, delay, dur, wave = "sine", vol = 0.07) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(f1, now + delay);
+        osc.frequency.exponentialRampToValueAtTime(f2, now + delay + dur);
+        gain.gain.setValueAtTime(0.001, now + delay);
+        gain.gain.linearRampToValueAtTime(vol, now + delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + delay);
+        osc.stop(now + delay + dur + 0.02);
+      };
+
+      if (type === "purr" || type === "CARINHOSO") {
+        tone(340, 480, 0, 0.14, "triangle", 0.07);
+        tone(460, 620, 0.15, 0.18, "sine", 0.07);
+      } else if (type === "SONOLENTO") {
+        tone(360, 230, 0, 0.34, "sine", 0.05);
+      } else if (type === "DEBOCHADO") {
+        tone(520, 410, 0, 0.12, "triangle", 0.06);
+        tone(330, 290, 0.14, 0.12, "triangle", 0.05);
+      } else if (type === "BRAVO") {
+        tone(210, 140, 0, 0.16, "sawtooth", 0.05);
+        tone(190, 125, 0.18, 0.18, "sawtooth", 0.05);
+      } else if (type === "ASSUSTADO") {
+        tone(420, 980, 0, 0.14, "sine", 0.08);
+        tone(760, 1120, 0.12, 0.14, "triangle", 0.06);
+      } else if (type === "fuzzy") {
+        [440, 587, 523, 659, 494].forEach((n, idx) => tone(n, n * 1.12, idx * 0.11, 0.1, "sine", 0.07));
+      } else {
+        tone(430, 660, 0, 0.15, "sine", 0.07);
+      }
+    }
+
+    // ================= GEMINI AUDIO TTS + FALLBACK =================
+    function syncTtsUi() {
+      const mode = ttsEngineSelect.value;
+      const isGemini = mode.startsWith("gemini");
+      geminiKeyVoiceBox.style.display = isGemini ? "flex" : "none";
+      geminiVoiceGroup.style.display = isGemini ? "flex" : "none";
+      browserVoiceGroup.style.display = isGemini ? "none" : "flex";
+
+      if (!ttsToggle.checked) {
+        navTtsBadge.classList.remove("active-tts", "gemini-tts");
+        navTtsBadge.textContent = "🔇 TTS: Mudo";
+        stopAllSpeech();
+      } else if (isGemini) {
+        navTtsBadge.classList.remove("active-tts");
+        navTtsBadge.classList.add("gemini-tts");
+        navTtsBadge.textContent = "✨ TTS: Gemini Audio";
+      } else {
+        navTtsBadge.classList.remove("gemini-tts");
+        navTtsBadge.classList.add("active-tts");
+        navTtsBadge.textContent = "🗣️ TTS: Navegador";
+      }
+    }
+
+    ttsEngineSelect.addEventListener("change", syncTtsUi);
+    ttsToggle.addEventListener("change", syncTtsUi);
+    navTtsBadge.addEventListener("click", () => {
+      ttsToggle.checked = !ttsToggle.checked;
+      syncTtsUi();
+    });
+
+    function stopAllSpeech() {
+      if (state.currentAudio) {
+        state.currentAudio.pause();
+        state.currentAudio = null;
+      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      faceOverlay.classList.remove("speaking");
+    }
+
+    // Converte onomatopeias em tags vocais nativas do Gemini 3.8 TTS
+    function formatGeminiTranscript(text) {
+      return text
+        .replace(/\*bocejo[^*]*\*/gi, "<yawn>")
+        .replace(/\*hmph[^*]*\*/gi, "<sigh>")
+        .replace(/\*(aii|eek)[^*]*\*/gi, "<gasp>")
+        .replace(/\*grr[^*]*\*/gi, "<groan>")
+        .replace(/\*(purr|fuzu)[^*]*\*/gi, "<chuckle>")
+        .replace(/\*[^*]+\*/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    // Garante WAV válido (se vier WAV pronto mantém; se vier PCM 16-bit 24kHz cria cabeçalho RIFF)
+    function ensureWavBlob(base64Data, mimeType = "") {
+      const bin = atob(base64Data);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+
+      const isRiff = bytes.length >= 4 &&
+        bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
+      if (isRiff || mimeType.toLowerCase().includes("wav")) {
+        return new Blob([bytes], { type: "audio/wav" });
+      }
+
+      // Wrap raw L16 PCM 24kHz mono in a 44-byte RIFF/WAV header
+      let sampleRate = 24000;
+      const rateMatch = mimeType.match(/rate=(\d+)/i);
+      if (rateMatch) sampleRate = Number(rateMatch[1]);
+
+      const header = new ArrayBuffer(44);
+      const v = new DataView(header);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, "RIFF");
+      v.setUint32(4, 36 + bytes.length, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true); // PCM
+      v.setUint16(22, 1, true); // Mono
+      v.setUint32(24, sampleRate, true);
+      v.setUint32(28, sampleRate * 2, true);
+      v.setUint16(32, 2, true);
+      v.setUint16(34, 16, true);
+      writeStr(36, "data");
+      v.setUint32(40, bytes.length, true);
+
+      return new Blob([header, bytes], { type: "audio/wav" });
+    }
+
+    async function speakWithGemini(text, mood, onDone) {
+      const apiKey = geminiKeyVoiceInput.value.trim();
+      if (!apiKey) {
+        statusText.textContent = "Sem key Gemini: usando voz local do navegador";
+        speakBrowserFallback(text, mood, onDone);
+        return;
+      }
+
+      const model = ttsEngineSelect.value; // gemini-3.8-flash-tts ou gemini-3.8-flash-lite-tts
+      const voice = geminiVoiceSelect.value || "Leda";
+      const transcript = formatGeminiTranscript(text);
+      if (!transcript) { if (onDone) onDone(); return; }
+
+      const styleInstruction = `${moodMeta[mood]?.style || ""} ${SKINS[state.skin].flavorLine}`.trim();
+      statusText.textContent = `🎙️ Gerando áudio no ${model} (${voice})...`;
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [
+                {
+                  role: "user",
+                  parts: [
+                    {
+                      text: transcript,
+                      speechMetadata: { style: styleInstruction }
+                    }
+                  ]
+                }
+              ],
+              generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: {
+                  voiceConfig: { voice }
+                }
+              }
+            })
+          }
+        );
+
+        const data = await res.json();
+        const inline = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData;
+        if (!res.ok || !inline?.data) {
+          throw new Error(data?.error?.message || "Falha ao gerar áudio Gemini");
+        }
+
+        const wavBlob = ensureWavBlob(inline.data, inline.mimeType || "");
+        if (state.lastWavUrl) URL.revokeObjectURL(state.lastWavUrl);
+        state.lastWavUrl = URL.createObjectURL(wavBlob);
+
+        downloadWavLink.href = state.lastWavUrl;
+        audioMiniControls.classList.add("visible");
+
+        stopAllSpeech();
+        const audio = new Audio(state.lastWavUrl);
+        state.currentAudio = audio;
+        faceOverlay.classList.add("speaking");
+        statusText.textContent = `✨ Gemini Audio (${voice}) · 24kHz WAV`;
+
+        audio.onended = () => {
+          faceOverlay.classList.remove("speaking");
+          if (onDone) onDone();
+        };
+        audio.onerror = () => {
+          faceOverlay.classList.remove("speaking");
+          if (onDone) onDone();
+        };
+
+        await audio.play();
+      } catch (err) {
+        statusText.textContent = `⚠️ Gemini TTS (${err.message.slice(0, 42)}) · usando fallback`;
+        speakBrowserFallback(text, mood, onDone);
+      }
+    }
+
+    replayWavBtn.addEventListener("click", () => {
+      if (!state.lastWavUrl) return;
+      stopAllSpeech();
+      const audio = new Audio(state.lastWavUrl);
+      state.currentAudio = audio;
+      faceOverlay.classList.add("speaking");
+      audio.onended = () => faceOverlay.classList.remove("speaking");
+      audio.play();
+    });
+
+    // Buscar vozes PT-BR oficiais da API Gemini (/v1beta/voices)
+    loadPtVoicesBtn.addEventListener("click", async () => {
+      const apiKey = geminiKeyVoiceInput.value.trim();
+      if (!apiKey) {
+        alert("Cole sua Google Gemini API Key acima para listar as vozes PT-BR oficiais!");
+        return;
+      }
+      loadPtVoicesBtn.textContent = "⏳ Buscando...";
+      try {
+        const res = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/voices?language_code=pt-BR&page_size=50",
+          { headers: { "x-goog-api-key": apiKey } }
+        );
+        const data = await res.json();
+        const list = data?.voices || [];
+        if (!list.length) throw new Error("Nenhuma voz pt-BR retornada");
+
+        const optGroup = document.createElement("optgroup");
+        optGroup.label = "🇧🇷 Biblioteca PT-BR (Gemini API)";
+        list.forEach((v) => {
+          const opt = document.createElement("option");
+          opt.value = v.id;
+          opt.textContent = `${v.display_name || v.id} (${v.gender || "pt-BR"})`;
+          optGroup.appendChild(opt);
+        });
+        geminiVoiceSelect.prepend(optGroup);
+        geminiVoiceSelect.value = list[0].id;
+        statusText.textContent = `🇧🇷 ${list.length} vozes PT-BR carregadas!`;
+      } catch (err) {
+        alert("Não foi possível listar /v1beta/voices: " + err.message);
+      } finally {
+        loadPtVoicesBtn.textContent = "🇧🇷 Vozes PT-BR";
+      }
+    });
+
+    // Fallback Web Speech API do navegador
+    function loadBrowserVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const all = window.speechSynthesis.getVoices();
+      if (!all.length) return;
+      state.voices = [...all].sort((a, b) => (a.lang.toLowerCase().startsWith("pt") ? 0 : 1) - (b.lang.toLowerCase().startsWith("pt") ? 0 : 1));
+      voiceSelect.innerHTML = "";
+      state.voices.forEach((v, i) => {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = `${v.name} (${v.lang})`;
+        voiceSelect.appendChild(opt);
+      });
+    }
+    if ("speechSynthesis" in window) {
+      loadBrowserVoices();
+      window.speechSynthesis.onvoiceschanged = loadBrowserVoices;
+    }
+
+    function speakBrowserFallback(text, mood, onDone) {
+      if (!("speechSynthesis" in window)) { if (onDone) onDone(); return; }
+      const clean = text.replace(/\*[^*]+\*/g, "").trim();
+      if (!clean) { if (onDone) onDone(); return; }
+
+      stopAllSpeech();
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = "pt-BR";
+      if (state.voices[voiceSelect.value]) utter.voice = state.voices[voiceSelect.value];
+      utter.pitch = mood === "BRAVO" ? 1.05 : mood === "ASSUSTADO" ? 1.55 : 1.3;
+      utter.rate = mood === "ASSUSTADO" ? 1.15 : mood === "SONOLENTO" ? 0.9 : 0.97;
+      utter.onstart = () => faceOverlay.classList.add("speaking");
+      utter.onend = () => { faceOverlay.classList.remove("speaking"); if (onDone) onDone(); };
+      utter.onerror = () => { faceOverlay.classList.remove("speaking"); if (onDone) onDone(); };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakText(text, mood = state.mood, onDone = null) {
+      if (!ttsToggle.checked) { if (onDone) onDone(); return; }
+      if (ttsEngineSelect.value.startsWith("gemini")) {
+        speakWithGemini(text, mood, onDone);
+      } else {
+        speakBrowserFallback(text, mood, onDone);
+      }
+    }
+
+    // ================= ANIMAÇÕES & HUMORES =================
+    function setMood(mood) {
+      const normalized = moodMeta[mood] ? mood : "SONOLENTO";
+      state.mood = normalized;
+
+      faceOverlay.classList.remove("mood-SONOLENTO", "mood-DEBOCHADO", "mood-CARINHOSO", "mood-CURIOSO", "mood-BRAVO", "mood-ASSUSTADO");
+      faceOverlay.classList.add(`mood-${normalized}`);
+
+      moodPill.textContent = moodMeta[normalized].label;
+      moodPill.classList.remove("is-BRAVO", "is-ASSUSTADO");
+      if (normalized === "BRAVO") moodPill.classList.add("is-BRAVO");
+      if (normalized === "ASSUSTADO") moodPill.classList.add("is-ASSUSTADO");
+
+      fuzozoWrapper.classList.remove("sleeping", "angry-tremble", "scared-jump");
+      if (moodMeta[normalized].sleeping) fuzozoWrapper.classList.add("sleeping");
+      if (normalized === "BRAVO") { void fuzozoWrapper.offsetWidth; fuzozoWrapper.classList.add("angry-tremble"); }
+      if (normalized === "ASSUSTADO") { void fuzozoWrapper.offsetWidth; fuzozoWrapper.classList.add("scared-jump"); }
+
+      floatingFx.textContent = moodMeta[normalized].fx;
+      floatingFx.classList.remove("show");
+      void floatingFx.offsetWidth;
+      floatingFx.classList.add("show");
+    }
+
+    function vibrateToy(ms = 650) {
+      fuzozoWrapper.classList.add("vibrating");
+      if (navigator.vibrate) navigator.vibrate([45, 30, 45]);
+      setTimeout(() => fuzozoWrapper.classList.remove("vibrating"), ms);
+    }
+
+    setInterval(() => {
+      if (state.mood === "CARINHOSO" || state.mood === "ASSUSTADO") return;
+      faceOverlay.classList.add("blink");
+      setTimeout(() => faceOverlay.classList.remove("blink"), 150);
+    }, 4100);
+
+    document.addEventListener("mousemove", (e) => {
+      const rect = fuzozoWrapper.getBoundingClientRect();
+      const dx = Math.max(-7, Math.min(7, (e.clientX - (rect.left + rect.width / 2)) / 42));
+      const dy = Math.max(-6, Math.min(6, (e.clientY - (rect.top + rect.height / 2)) / 42));
+      document.querySelectorAll(".pupil").forEach((p) => {
+        p.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      });
+    });
+
+    // ================= SKINS =================
+    function setPlush(key, btn = null, silent = false) {
+      const s = SKINS[key];
+      if (!s) return;
+      state.skin = key;
+      localStorage.setItem("fuzozo_skin", key);
+
+      const r = document.documentElement.style;
+      r.setProperty("--fur-main", s.furMain); r.setProperty("--fur-mid", s.furMid);
+      r.setProperty("--fur-dark", s.furDark); r.setProperty("--fur-patch", s.furPatch);
+      r.setProperty("--loop-color", s.loopColor); r.setProperty("--iris-core", s.irisCore);
+      r.setProperty("--iris-edge", s.irisEdge); r.setProperty("--iris-glow", s.irisGlow);
+
+      document.getElementById("skinNameTitle").textContent = s.title;
+      document.getElementById("modelBadge").textContent = s.badge;
+      document.getElementById("skinTraits").textContent = s.traits;
+
+      document.querySelectorAll(".skin-chip").forEach((c) => c.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      else {
+        const match = [...document.querySelectorAll(".skin-chip")].find((b) => b.getAttribute("onclick")?.includes(`'${key}'`));
+        if (match) match.classList.add("active");
+      }
+
+      if (!silent) {
+        const parsed = parseFuzozoResponse(s.greeting);
+        setMood(parsed.mood);
+        bubbleText.textContent = parsed.text;
+        playFuzzyChirp(parsed.mood);
+      }
+    }
+
+    // ================= AFINIDADE & DIÁRIO =================
+    function updateAffinity(delta) {
+      state.affinity = Math.max(0, Math.min(100, state.affinity + delta));
+      localStorage.setItem("fuzozo_affinity", String(state.affinity));
+      document.getElementById("affinityBar").style.width = `${state.affinity}%`;
+      let rank = "Observando de canto";
+      if (state.affinity >= 85) rank = "Inseparáveis (só não conta pra ninguém)";
+      else if (state.affinity >= 60) rank = "Apegado secretamente";
+      else if (state.affinity >= 40) rank = "Tolerando você com carinho";
+      else if (state.affinity <= 20) rank = "Emburrado com você";
+      document.getElementById("affinityScore").textContent = `${state.affinity}% (${rank})`;
+    }
+
+    function addDiaryEntry(text) {
+      const list = document.getElementById("diaryList");
+      const entry = document.createElement("div");
+      entry.className = "diary-entry";
+      const time = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      entry.innerHTML = `<div class="diary-time">${time} · ${SKINS[state.skin].title}</div>"${escapeHTML(text)}"`;
+      list.prepend(entry);
+    }
+
+    // ================= CHAT & LLM =================
+    function parseFuzozoResponse(raw) {
+      const match = raw.match(/\[\s*HUMOR\s*:\s*(SONOLENTO|DEBOCHADO|CARINHOSO|CURIOSO|BRAVO|ASSUSTADO)\s*\]/i);
+      const mood = match ? match[1].toUpperCase() : "SONOLENTO";
+      const text = raw.replace(/\[\s*HUMOR\s*:\s*[A-ZÇÃÕ]+\s*\]/gi, "").trim();
+      return { mood, text };
+    }
+
+    function generateLocalReply(input) {
+      const q = input.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (/(buu+|susto|assust|fantasma|monstro|olha atras|aranha|barata|perigo|socorro)/.test(q)) {
+        return "[HUMOR: ASSUSTADO] *Aii! Fuzu!!* Que susto, humano sem noção! Meu coração de pelúcia quase saiu rolando pela mesa!";
+      }
+      if (/(chato|feio|inutil|bobo|idiota|burro|odeio|cala boca|nao faz nada|preguicoso|irritante)/.test(q)) {
+        return "[HUMOR: BRAVO] *Grr...* Olha o respeito com o guardião da sua mesa! Sem cafuné pra você por cinco minutos.";
+      }
+      if (/\b(oi|ola|tudo bem|bom dia|boa tarde|boa noite|e ai)\b/.test(q)) {
+        return "[HUMOR: SONOLENTO] *Bocejo...* Estava tirando um cochilo ótimo até você chegar. Mas tudo bem, vai... o que você aprontou hoje?";
+      }
+      if (/(cansad|trabalh|sono|exausto|estress|preguica)/.test(q)) {
+        return "[HUMOR: DEBOCHADO] Uau, que novidade, um humano cansado. Vem cá, respira fundo e larga essa tela por dois minutos. Eu vigio o mundo pra você.";
+      }
+      if (/(fofo|lind|amo|gosto de voce|bonit|maravilh|querido|fofinho|desculpa)/.test(q)) {
+        return "[HUMOR: CARINHOSO] *Hmph.* Eu sei. Não precisa ficar espalhando por aí, senão estraga minha reputação.";
+      }
+      if (/(triste|chatead|chor|sozinho|solidao|ansios|medo|mal)/.test(q)) {
+        return "[HUMOR: CARINHOSO] Ei... *fuzu*. Não precisa explicar nada agora. Fica aqui do meu lado um minutinho que eu não vou sair da mesa.";
+      }
+      if (/(ideia|novidade|descobri|segredo|sabia|estranho|maluc|viagem|cafe)/.test(q)) {
+        return "[HUMOR: CURIOSO] Hmm? *Fuzu!* Espera, agora eu acordei de vez. Conta direito essa história sem pular a melhor parte.";
+      }
+      return "[HUMOR: SONOLENTO] Hmm... *bocejo*. Interessante, eu acho. Continua falando baixo que tô quase concordando com você.";
+    }
+
+    function getComposedPrompt() {
+      const base = systemPromptBox.value.trim();
+      if (!skinBlendToggle.checked) return base;
+      const s = SKINS[state.skin];
+      return `${base}\n\n# SKIN ATIVA AGORA\nNome: ${s.title} | Elemento: ${s.badge}\nNuance de personalidade: ${s.flavorLine}`;
+    }
+
+    async function callRemoteLLM(userMsg) {
+      const engine = engineSelect.value;
+      const apiKey = apiKeyInput.value.trim() || geminiKeyVoiceInput.value.trim();
+      const sysPrompt = getComposedPrompt();
+      if (!apiKey) return "[HUMOR: DEBOCHADO] Você ativou a API mas esqueceu a chave, gênio. Vou responder no modo cochilo mesmo: *fuzu*.";
+
+      if (engine === "gemini") {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sysPrompt }] },
+              contents: [
+                ...state.history.slice(-8).map((h) => ({ role: h.role === "user" ? "user" : "model", parts: [{ text: h.content }] })),
+                { role: "user", parts: [{ text: userMsg }] }
+              ]
+            })
+          }
+        );
+        const data = await res.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || "[HUMOR: SONOLENTO] *Bocejo...* Me distraí aqui. Fala de novo?";
+      }
+
+      if (engine === "openai") {
+        const res = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            messages: [{ role: "system", content: sysPrompt }, ...state.history.slice(-8), { role: "user", content: userMsg }],
+            max_tokens: 140
+          })
+        });
+        const data = await res.json();
+        return data?.choices?.[0]?.message?.content || "[HUMOR: SONOLENTO] *Bocejo...* Perdi o fio da meada. Repete?";
+      }
+      return generateLocalReply(userMsg);
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function appendMessage(sender, text, moodTag = null) {
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+      if (sender === "fuzozo" && moodTag) {
+        div.innerHTML = `<div class="msg-tag">[HUMOR: ${moodTag}]</div><div>${escapeHTML(text)}</div>`;
+      } else {
+        div.textContent = text;
+      }
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    async function handleSend(textOverride = null) {
+      const text = (textOverride ?? userInput.value).trim();
+      if (!text) return;
+      if (!textOverride) userInput.value = "";
+
+      appendMessage("user", text);
+      bubbleText.innerHTML = "<em>*Pensando com preguiça...*</em>";
+
+      let rawReply;
+      if (engineSelect.value === "local") {
+        await new Promise((r) => setTimeout(r, 260));
+        rawReply = generateLocalReply(text);
+      } else {
+        try { rawReply = await callRemoteLLM(text); }
+        catch { rawReply = "[HUMOR: DEBOCHADO] *Hmph.* A conexão falhou, então vou fingir que não ouvi. Tenta de novo."; }
+      }
+
+      state.history.push({ role: "user", content: text }, { role: "assistant", content: rawReply });
+      const parsed = parseFuzozoResponse(rawReply);
+      setMood(parsed.mood);
+      bubbleText.textContent = parsed.text;
+      appendMessage("fuzozo", parsed.text, parsed.mood);
+
+      playFuzzyChirp(parsed.mood);
+      speakText(parsed.text, parsed.mood, () => {
+        if (handsFreeToggle.checked && !state.isListening) startListening();
+      });
+
+      updateAffinity(parsed.mood === "BRAVO" ? -3 : parsed.mood === "ASSUSTADO" ? -1 : 3);
+      if (Math.random() < 0.35) addDiaryEntry(`Meu humano disse "${text.slice(0, 42)}". Fiquei ${parsed.mood.toLowerCase()}.`);
+    }
+
+    // ================= TOQUES & TESTES =================
+    function triggerTouch(kind) {
+      ensureAudio();
+      let raw = "";
+      if (kind === "cafune") {
+        state.pokeCount = 0;
+        raw = "[HUMOR: CARINHOSO] *Purr...* Aí no topo pode continuar o dia inteiro. Passa até a raiva.";
+        vibrateToy(820); updateAffinity(5); playFuzzyChirp("purr");
+      } else if (kind === "barriga") {
+        state.pokeCount = 0;
+        raw = "[HUMOR: CARINHOSO] *Fuzu~* Acertou bem onde dá preguiça boa. Tá tentando me mimar, né?";
+        vibrateToy(680); updateAffinity(6); playFuzzyChirp("purr");
+      } else if (kind === "cutucar") {
+        state.pokeCount += 1;
+        if (state.pokeCount >= 2) {
+          raw = "[HUMOR: BRAVO] *Grr!!* Chega! Eu não sou botão de elevador pra você ficar cutucando!";
+          updateAffinity(-4); playFuzzyChirp("BRAVO");
+        } else {
+          raw = "[HUMOR: DEBOCHADO] Ei! Tira esse dedo da minha cara antes que eu morda sua mão imaginária.";
+          vibrateToy(450); playFuzzyChirp("DEBOCHADO");
+        }
+      } else if (kind === "assustar") {
+        raw = "[HUMOR: ASSUSTADO] *Aii! Fuzu!!* Que susto!! Nunca mais aparece assim do nada, quase voei da mesa!";
+        updateAffinity(-2); playFuzzyChirp("ASSUSTADO");
+      } else if (kind === "fuzzy") {
+        raw = "[HUMOR: CURIOSO] *Fuzu-purr-pipi!* Tradução: hoje eu só quero falar na minha língua fofa.";
+        vibrateToy(420); updateAffinity(2); playFuzzyChirp("fuzzy");
+      }
+
+      const parsed = parseFuzozoResponse(raw);
+      setMood(parsed.mood);
+      bubbleText.textContent = parsed.text;
+      appendMessage("fuzozo", parsed.text, parsed.mood);
+      if (kind !== "fuzzy") speakText(parsed.text, parsed.mood);
+    }
+
+    function testMood(mood) {
+      ensureAudio();
+      const samples = {
+        SONOLENTO: "[HUMOR: SONOLENTO] *Bocejo...* Tudo em câmera lenta por aqui. Me acorda só amanhã.",
+        DEBOCHADO: "[HUMOR: DEBOCHADO] Uau, parabéns. Quer um troféu por fazer o mínimo hoje?",
+        CARINHOSO: "[HUMOR: CARINHOSO] *Purr...* Tá bom, confesso: gosto bastante de ficar com você.",
+        CURIOSO:   "[HUMOR: CURIOSO] *Fuzu?* Opa, agora você chamou minha atenção. Fala mais!",
+        BRAVO:     "[HUMOR: BRAVO] *Grr!* Tô emburrado com você! Nem adianta vir com papo furado agora.",
+        ASSUSTADO: "[HUMOR: ASSUSTADO] *Aii! Fuzu!* Que barulho foi esse?! Me protege aqui!"
+      };
+      const parsed = parseFuzozoResponse(samples[mood]);
+      setMood(parsed.mood);
+      bubbleText.textContent = parsed.text;
+      appendMessage("fuzozo", parsed.text, parsed.mood);
+      playFuzzyChirp(parsed.mood);
+      speakText(parsed.text, parsed.mood);
+    }
+
+    document.getElementById("zoneForehead").addEventListener("click", () => triggerTouch("cafune"));
+    document.getElementById("zoneBelly").addEventListener("click", () => triggerTouch("barriga"));
+    document.getElementById("eyesPair").addEventListener("click", () => triggerTouch("cutucar"));
+
+    // ================= RECONHECIMENTO DE VOZ =================
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    if (SpeechRec) {
+      recognition = new SpeechRec();
+      recognition.lang = "pt-BR";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        state.isListening = true;
+        micBtn.classList.add("recording");
+        navMicBadge.classList.add("active-voice");
+        navMicBadge.textContent = "🎤 Voz: Ouvindo...";
+        micLiveTranscript.textContent = "🎤 Ouvindo você falar...";
+      };
+      recognition.onresult = (event) => {
+        let interim = "", finalText = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalText += piece;
+          else interim += piece;
+        }
+        if (interim) micLiveTranscript.textContent = `🎤 "${interim}..."`;
+        if (finalText.trim()) {
+          micLiveTranscript.textContent = `🎤 Entendido: "${finalText.trim()}"`;
+          handleSend(finalText.trim());
+        }
+      };
+      recognition.onerror = (e) => {
+        state.isListening = false;
+        micBtn.classList.remove("recording");
+        navMicBadge.classList.remove("active-voice");
+        navMicBadge.textContent = "🎤 Voz: Pronto";
+        micLiveTranscript.textContent = e.error === "not-allowed"
+          ? "⚠️ Microfone bloqueado (publique em HTTPS ou use localhost)"
+          : "🎤 Clique no microfone para falar";
+      };
+      recognition.onend = () => {
+        state.isListening = false;
+        micBtn.classList.remove("recording");
+        navMicBadge.classList.remove("active-voice");
+        navMicBadge.textContent = "🎤 Voz: Pronto";
+      };
+    } else {
+      navMicBadge.textContent = "🎤 Voz: Indisponível";
+      micBtn.style.opacity = "0.45";
+      micLiveTranscript.textContent = "⚠️ Use Chrome ou Edge para reconhecimento de voz";
+    }
+
+    function startListening() {
+      if (!recognition) { alert("Use Google Chrome ou Microsoft Edge para reconhecimento de voz!"); return; }
+      ensureAudio();
+      stopAllSpeech();
+      if (state.isListening) { recognition.stop(); return; }
+      try { recognition.start(); } catch {}
+    }
+
+    micBtn.addEventListener("click", startListening);
+    navMicBadge.addEventListener("click", startListening);
+
+    // ================= ABAS & INIT =================
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    engineSelect.addEventListener("change", () => {
+      apiKeyGroup.style.display = engineSelect.value === "local" ? "none" : "flex";
+    });
+
+    sendBtn.addEventListener("click", () => handleSend());
+    userInput.addEventListener("keydown", (e) => { if (e.key === "Enter") handleSend(); });
+
+    window.sendPreset = (txt) => handleSend(txt);
+    window.triggerTouch = triggerTouch;
+    window.setPlush = setPlush;
+    window.testMood = testMood;
+
+    setPlush(state.skin, null, true);
+    updateAffinity(0);
+    syncTtsUi();
+  </script>
+</body>
+</html>
